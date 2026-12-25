@@ -1,0 +1,87 @@
+@"
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum EntryType {
+  DEBIT
+  CREDIT
+}
+
+model User {
+  id              String        @id @default(uuid())
+  name            String
+  email           String        @unique
+  passwordHash    String
+  defaultCurrency String        @default("INR")
+  createdAt       DateTime      @default(now())
+
+  memberships     GroupMember[]
+  ledgerEntries   LedgerEntry[]
+}
+
+model Group {
+  id           String        @id @default(uuid())
+  name         String
+  baseCurrency String        @default("INR")
+  createdBy    String
+  createdAt    DateTime      @default(now())
+
+  members      GroupMember[]
+  transactions Transaction[]
+}
+
+model GroupMember {
+  id       String @id @default(uuid())
+  groupId  String
+  userId   String
+  role     Role   @default(MEMBER)
+
+  group    Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+}
+
+model Transaction {
+  id               String        @id @default(uuid())
+  groupId          String
+  description      String
+  // Stored in smallest currency unit (e.g., paise/cents) to avoid floating-point errors
+  totalAmountMinor Int
+  currency         String
+  exchangeRateUsed Decimal       @db.Decimal(12, 6)
+  idempotencyKey   String        @unique
+  createdBy        String
+  createdAt        DateTime      @default(now())
+
+  group            Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  entries          LedgerEntry[]
+}
+
+model LedgerEntry {
+  id                  String      @id @default(uuid())
+  transactionId       String
+  userId              String
+  // Positive = owed to user (CREDIT), Negative = user owes (DEBIT). Sum per transaction must equal 0.
+  amountBaseMinor     Int
+  type                EntryType
+  createdAt           DateTime    @default(now())
+
+  transaction         Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([transactionId])
+}
+"@ | Set-Content -Path apps/ledger-service/prisma/schema.prisma -Encoding UTF8
