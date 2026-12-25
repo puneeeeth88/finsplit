@@ -1,0 +1,46 @@
+name: FinSplit CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service:
+          - packages/shared-types
+          - apps/ledger-service
+          - apps/fx-worker
+          - apps/audit-service
+          - apps/web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.service }}
+        run: npm install
+
+      - name: Generate Prisma Client (Ledger Service)
+        if: matrix.service == 'apps/ledger-service'
+        working-directory: apps/ledger-service
+        run: npx prisma generate
+
+      - name: Type-check & Build
+        working-directory: ${{ matrix.service }}
+        run: |
+          if [ -f "tsconfig.json" ] && [ "${{ matrix.service }}" != "apps/web" ]; then
+            npx tsc --noEmit
+          else
+            npm run build
+          fi
