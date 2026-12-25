@@ -1,4 +1,3 @@
-@"
 generator client {
   provider = "prisma-client-js"
 }
@@ -42,13 +41,13 @@ model Group {
 }
 
 model GroupMember {
-  id       String @id @default(uuid())
-  groupId  String
-  userId   String
-  role     Role   @default(MEMBER)
+  id      String @id @default(uuid())
+  groupId String
+  userId  String
+  role    Role   @default(MEMBER)
 
-  group    Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([groupId, userId])
 }
@@ -70,18 +69,17 @@ model Transaction {
 }
 
 model LedgerEntry {
-  id                  String      @id @default(uuid())
-  transactionId       String
-  userId              String
+  id              String      @id @default(uuid())
+  transactionId   String
+  userId          String
   // Positive = owed to user (CREDIT), Negative = user owes (DEBIT). Sum per transaction must equal 0.
-  amountBaseMinor     Int
-  type                EntryType
-  createdAt           DateTime    @default(now())
+  amountBaseMinor Int
+  type            EntryType
+  createdAt       DateTime    @default(now())
 
-  transaction         Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
-  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaction     Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([transactionId])
 }
-"@ | Set-Content -Path apps/ledger-service/prisma/schema.prisma -Encoding UTF8
